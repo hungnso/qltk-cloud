@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QLTK CLOUD — Điều Khiển Treo Game Đa Máy</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <!-- Login Overlay (only shown when Hub requires password) -->
+  <div class="login-overlay hidden" id="loginOverlay">
+    <div class="login-card">
+      <div class="brand" style="justify-content:center;margin-bottom:14px;">
+        <div class="brand-badge">QC</div>
+        <div class="brand-text">
+          <div class="brand-title">QLTK CLOUD HUB</div>
+          <div class="brand-sub">Đăng nhập quản trị đa máy</div>
+        </div>
+      </div>
+      <input id="loginPassInput" type="password" class="ctrl-input" style="width:100%;margin-bottom:10px;" placeholder="Nhập mật khẩu quản trị..." />
+      <button class="tool-btn gold" id="btnLoginSubmit" style="width:100%;padding:10px;">Đăng nhập</button>
+      <p class="muted" id="loginError" style="color:#f87171;text-align:center;min-height:18px;margin-top:8px;"></p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">QC</div>
+        <div class="brand-text">
+          <div class="brand-title">QLTK CLOUD</div>
+          <div class="brand-sub">Điều khiển đa máy 24/7</div>
+        </div>
+      </div>
+
+      <!-- Connected Machines Switcher -->
+      <div class="nodes-section">
+        <div class="nav-group" style="margin-top:0;">DANH SÁCH MÁY TREO</div>
+        <div class="node-list" id="nodeList">
+          <div class="node-empty">Đang chờ máy Agent kết nối...</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-group">ĐIỀU KHIỂN MÁY ĐANG CHỌN</div>
+        <button class="nav-item active" data-view="play">
+          <span class="nav-icon">🎮</span>
+          <span>Chơi J2ME Trên Web</span>
+          <span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-view="accounts">
+          <span class="nav-icon">👤</span>
+          <span>Quản lý Tài khoản</span>
+          <span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-view="proxies">
+          <span class="nav-icon">🌐</span>
+          <span>Proxy theo Tab</span>
+          <span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-view="jars">
+          <span class="nav-icon">📦</span>
+          <span>Kho .JAR &amp; Cài đặt</span>
+          <span class="nav-arrow">›</span>
+        </button>
+
+        <div class="nav-group">THỐNG KÊ GỘP ĐA MÁY</div>
+        <button class="nav-item" data-view="stats">
+          <span class="nav-icon">📊</span>
+          <span>Thông số Tài khoản</span>
+          <span class="nav-arrow">›</span>
+        </button>
+        <button class="nav-item" data-view="items">
+          <span class="nav-icon">🎒</span>
+          <span>Kho đồ tổng</span>
+          <span class="nav-arrow">›</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="dot-live" id="hubDot"></span>
+        <span id="hubStatusText">Hub Online</span>
+        <button class="icon-btn hidden" id="btnLogout" title="Đăng xuất" style="margin-left:auto;font-size:12px;">Thoát</button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main">
+      <!-- VIEW 1: PLAY J2ME -->
+      <section class="view active" id="view-play">
+        <div class="toolbar">
+          <span class="node-banner" id="activeNodeBanner">Chưa chọn máy</span>
+
+          <select id="resSelect" class="ctrl-select" title="Độ phân giải J2ME">
+            <option value="240x320">240×320 (Chuẩn J2ME)</option>
+            <option value="180x240">180×240 (Nhỏ gọn)</option>
+            <option value="320x480">320×480 (Lớn)</option>
+            <option value="360x640">360×640 (HD dọc)</option>
+            <option value="480x320">480×320 (Ngang)</option>
+            <option value="640x360">640×360 (HD ngang)</option>
+            <option value="custom">Tùy chỉnh...</option>
+          </select>
+
+          <div class="res-custom-group">
+            <input id="customW" type="number" min="120" max="1280" value="240" class="ctrl-input res-num" />
+            <span class="muted">×</span>
+            <input id="customH" type="number" min="120" max="1280" value="320" class="ctrl-input res-num" />
+            <button class="tool-btn gold-outline" id="btnApplyRes" style="padding:5px 9px;">Áp dụng</button>
+          </div>
+
+          <div class="seg-group" id="zoomGroup">
+            <button class="seg-btn" data-zoom="1">1×</button>
+            <button class="seg-btn" data-zoom="1.5">1.5×</button>
+            <button class="seg-btn" data-zoom="2">2×</button>
+            <button class="seg-btn active" data-zoom="fit">Vừa khung</button>
+          </div>
+
+          <div class="seg-group" id="modeGroup">
+            <button class="seg-btn active" data-mode="smooth">💧 Mượt</button>
+            <button class="seg-btn" data-mode="eco">🌿 Treo nhẹ</button>
+          </div>
+
+          <button class="tool-btn gold-outline" id="btnToggleKeypad">⌨ Phím</button>
+          <button class="tool-btn" id="btnSnapshot" title="Chụp ảnh Ô đang chọn">📷</button>
+          <button class="tool-btn" id="btnFullscreen" title="Toàn màn hình">⛶</button>
+
+          <div class="toolbar-spacer"></div>
+          <button class="tool-btn emerald" id="btnAddSlot">+ Thêm Ô</button>
+          <button class="tool-btn" id="btnSleepAll">💤 Ngủ hết</button>
+          <button class="tool-btn" id="btnWakeAll">☀️ Thức hết</button>
+          <button class="tool-btn danger" id="btnCloseAll">⏹ Đóng hết</button>
+        </div>
+
+        <div class="play-workspace">
+          <div class="stage-frame">
+            <div class="tab-grid" id="tabGrid"></div>
+          </div>
+
+          <div class="keypad-panel hidden" id="keypadPanel">
+            <div class="keypad-header">
+              <span>⌨ Phím ảo — <strong id="keypadTargetLabel">Ô 1</strong></span>
+              <label class="inline-check">
+                <input type="checkbox" id="cbBroadcastKeys" />
+                <span>Tất cả ô</span>
+              </label>
+              <button class="icon-btn" id="btnCloseKeypad">✕</button>
+            </div>
+            <div class="keypad-body">
+              <div class="dpad">
+                <div></div><button class="kbtn" data-vk="38">▲</button><div></div>
+                <button class="kbtn" data-vk="37">◄</button><button class="kbtn kbtn-gold" data-vk="13">OK</button><button class="kbtn" data-vk="39">►</button>
+                <div></div><button class="kbtn" data-vk="40">▼</button><div></div>
+              </div>
+              <div class="softkeys">
+                <button class="kbtn" data-vk="112">F1 (Trái)</button>
+                <button class="kbtn" data-vk="113">F2 (Phải)</button>
+                <button class="kbtn" data-vk="32">Cách</button>
+                <button class="kbtn" data-vk="8">Xóa</button>
+              </div>
+              <div class="numpad">
+                <button class="kbtn" data-vk="49">1</button><button class="kbtn" data-vk="50">2</button>
+                <button class="kbtn" data-vk="51">3</button><button class="kbtn" data-vk="52">4</button>
+                <button class="kbtn" data-vk="53">5</button><button class="kbtn" data-vk="54">6</button>
+                <button class="kbtn" data-vk="55">7</button><button class="kbtn" data-vk="56">8</button>
+                <button class="kbtn" data-vk="57">9</button><button class="kbtn" data-vk="48">0</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ACCOUNTS -->
+      <section class="view" id="view-accounts">
+        <div class="panel-header">
+          <div>
+            <h2>👤 Quản lý Tài khoản — <span id="accNodeTitle">—</span></h2>
+            <p class="muted">Dòng N = Tab N (`data/tab_N`) trên máy đang chọn.</p>
+          </div>
+          <div class="btn-row">
+            <button class="tool-btn" id="btnAccAdd">+ Thêm dòng</button>
+            <button class="tool-btn" id="btnAccImport">📋 Nhập nhanh</button>
+            <button class="tool-btn gold" id="btnAccSave">💾 Lưu accounts.txt</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table" id="accountsTable">
+              <thead><tr><th style="width:70px">Tab</th><th>Tài khoản</th><th>Mật khẩu</th><th>Server</th><th style="width:165px">Hành động</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PROXIES -->
+      <section class="view" id="view-proxies">
+        <div class="panel-header">
+          <div>
+            <h2>🌐 Proxy theo Tab — <span id="proxyNodeTitle">—</span></h2>
+            <p class="muted">Quản lý SOCKS5 / HTTP (`proxies.txt`) và gán cho từng Tab trên máy đang chọn.</p>
+          </div>
+          <div class="btn-row">
+            <button class="tool-btn" id="btnProxyAdd">+ Thêm proxy</button>
+            <button class="tool-btn gold" id="btnProxySave">💾 Lưu Proxy &amp; Gán Tab</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <h3>Danh sách Proxy</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="proxiesTable">
+                <thead><tr><th>Tên</th><th>Loại</th><th>Host</th><th style="width:80px">Port</th><th>User</th><th>Pass</th><th style="width:120px">Test / Xóa</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Gán Proxy cho Tab</h3>
+            <div class="form-inline">
+              <input id="proxyTabInput" class="ctrl-input" placeholder="VD: 1,2,3 hoặc 16-20" />
+              <select id="proxyAssignSelect" class="ctrl-select"></select>
+              <button class="tool-btn gold" id="btnProxyAssign">Gán</button>
+            </div>
+            <div class="chip-list" id="proxyMapList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: UNIFIED STATS -->
+      <section class="view" id="view-stats">
+        <div class="panel-header">
+          <div>
+            <h2>📊 Thông số Tài khoản (Gộp đa máy)</h2>
+            <p class="muted" id="statsSummaryBar">Tổng NV: 0 • Vàng: 0 • Ngọc: 0</p>
+          </div>
+          <div class="btn-row">
+            <select id="statsNodeFilter" class="ctrl-select"><option value="all">🌐 Tất cả máy (Gộp)</option></select>
+            <select id="statsSource" class="ctrl-select">
+              <option value="0">Hành trang + Rương</option><option value="1">Hành trang</option><option value="2">Rương</option>
+            </select>
+            <select id="statsLock" class="ctrl-select">
+              <option value="0">Tất cả khóa</option><option value="1">Không khóa</option><option value="2">Khóa</option>
+            </select>
+            <button class="tool-btn gold" id="btnRefreshStats">🔄 Làm mới</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table" id="statsTable">
+              <thead>
+                <tr><th>Máy</th><th>Tab</th><th>Tài khoản</th><th>Nhân vật</th><th>Lv</th><th>Vàng</th><th>Ngọc</th><th>Tặng ngọc</th><th>PB</th><th>K2</th><th>Cam</th><th>Tím</th><th>Trạng thái</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: UNIFIED ITEMS -->
+      <section class="view" id="view-items">
+        <div class="panel-header">
+          <div>
+            <h2>🎒 Kho đồ tổng (Tất cả Máy &amp; Tab)</h2>
+            <p class="muted" id="itemsSummary">Đang tải...</p>
+          </div>
+          <button class="tool-btn gold" id="btnRefreshItems">🔄 Làm mới</button>
+        </div>
+        <div class="card">
+          <div class="filter-bar">
+            <select id="fItemNode" class="ctrl-select"><option value="all">🌐 Tất cả máy</option></select>
+            <select id="fItemType" class="ctrl-select">
+              <option value="0">Tất cả loại</option><option value="ao">Áo</option><option value="quan">Quần</option>
+              <option value="vay">Váy</option><option value="mu">Mũ</option><option value="gang">Găng</option>
+              <option value="giay">Giày</option><option value="nhan">Nhẫn</option><option value="day">Dây chuyền</option>
+              <option value="vukhi">Vũ khí</option>
+            </select>
+            <select id="fItemRole" class="ctrl-select">
+              <option value="0">Tất cả kiểu</option><option value="1">Công</option><option value="2">Thủ</option><option value="3">Hồi</option><option value="4">4D</option>
+            </select>
+            <select id="fItemClass" class="ctrl-select">
+              <option value="0">Tất cả phái</option><option value="1">Chiến Binh</option><option value="2">Sát Thủ</option><option value="3">Pháp Sư</option><option value="4">Xạ Thủ</option><option value="5">All phái</option>
+            </select>
+            <select id="fItemColor" class="ctrl-select">
+              <option value="0">Cam &amp; Tím</option><option value="1">Chỉ Cam</option><option value="2">Chỉ Tím</option>
+            </select>
+            <select id="fItemLock" class="ctrl-select">
+              <option value="0">Tất cả khóa</option><option value="1">Không khóa</option><option value="2">Khóa</option>
+            </select>
+            <select id="fItemSource" class="ctrl-select">
+              <option value="0">Hành trang + Rương</option><option value="1">Hành trang</option><option value="2">Rương</option>
+            </select>
+            <input id="fItemQuery" class="ctrl-input" placeholder="Tìm tên đồ / NV / Lv..." />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="itemsTable">
+              <thead>
+                <tr><th>Máy</th><th>Tab</th><th>Tài khoản</th><th>Nhân vật</th><th>Vị trí</th><th>Phái</th><th>Kiểu</th><th>Màu</th><th>Khóa</th><th>Lv</th><th>Tên đồ</th><th>Chỉ số</th><th>Độ hiếm</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: JARS & SETTINGS -->
+      <section class="view" id="view-jars">
+        <div class="panel-header">
+          <div>
+            <h2>📦 Kho .JAR &amp; Cài đặt — <span id="jarNodeTitle">—</span></h2>
+            <p class="muted">Upload file `.JAR` trực tiếp lên máy đang chọn và cấu hình `settings.xml`.</p>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <h3>Thư viện .JAR trên máy</h3>
+            <div class="form-inline" style="margin-bottom:10px;">
+              <input type="file" id="jarUploadInput" accept=".jar" hidden />
+              <button class="tool-btn gold" id="btnUploadJarGlobal">📁 Tải lên file .JAR</button>
+            </div>
+            <div id="jarLibraryList" class="jar-list"></div>
+          </div>
+          <div class="card">
+            <h3>Cài đặt (settings.xml)</h3>
+            <div class="settings-grid">
+              <label>Emulator (MICRO_NST.jar)<input id="setEmuPath" class="ctrl-input" /></label>
+              <label>Game mặc định (.jar)<input id="setGamePath" class="ctrl-input" /></label>
+              <div class="row-2">
+                <label>Rộng<input id="setWidth" type="number" class="ctrl-input" /></label>
+                <label>Cao<input id="setHeight" type="number" class="ctrl-input" /></label>
+              </div>
+              <div class="row-2">
+                <label>Số tab tối đa<input id="setMaxTab" type="number" class="ctrl-input" /></label>
+                <label>AUTO NST delay (giây)<input id="setNstDelay" type="number" class="ctrl-input" /></label>
+              </div>
+              <label>AUTO NST tab (trống = tất cả)<input id="setNstTabs" class="ctrl-input" placeholder="VD: 1,2,3" /></label>
+              <div class="check-row">
+                <label class="inline-check"><input type="checkbox" id="setMultiData" /><span>New data</span></label>
+                <label class="inline-check"><input type="checkbox" id="setAutoLogin" /><span>Auto login</span></label>
+                <label class="inline-check"><input type="checkbox" id="setAutoNst" /><span>AUTO NST</span></label>
+              </div>
+              <button class="tool-btn gold" id="btnSaveSettings">💾 Lưu cài đặt</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <input type="file" id="slotJarFileInput" accept=".jar" hidden />
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="icon-btn" id="btnModalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

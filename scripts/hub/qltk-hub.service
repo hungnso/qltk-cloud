@@ -1,0 +1,18 @@
+[Unit]
+Description=QLTK Cloud Hub Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/qltk-hub
+Environment=QLTK_HUB_HOST=0.0.0.0
+Environment=QLTK_HUB_PORT=8080
+Environment=QLTK_HUB_PASS=DOI_MAT_KHAU_WEB_O_DAY
+Environment=QLTK_AGENT_KEY=DOI_KHOA_BI_MAT_AGENT_O_DAY
+ExecStart=/usr/bin/java -Xmx96m -Dfile.encoding=UTF-8 -jar /opt/qltk-hub/qltk-hub.jar
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

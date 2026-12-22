@@ -1,0 +1,19 @@
+[Unit]
+Description=QLTK Cloud Agent (Ubuntu Office PC)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/qltk-agent
+Environment=QLTK_HUB_URL=wss://qltk.yourdomain.com/ws/agent
+Environment=QLTK_AGENT_KEY=DOI_KHOA_BI_MAT_AGENT_O_DAY
+Environment=QLTK_NODE_ID=cong-ty
+Environment=QLTK_NODE_LABEL=Máy Công Ty (Ubuntu)
+Environment=QLTK_DIR=/opt/qltk-agent
+ExecStart=/usr/bin/xvfb-run -a -s "-screen 0 1280x1024x24" /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java -Dfile.encoding=UTF-8 -jar /opt/qltk-agent/qltk-agent.jar
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

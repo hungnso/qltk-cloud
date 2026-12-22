@@ -1,0 +1,12 @@
+# Build & release artifacts
+build/
+dist/
+*.class
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.iml
